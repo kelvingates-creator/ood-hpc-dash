@@ -1,16 +1,44 @@
 #!/usr/bin/env python3
-# SIMULATED. Like real sacct --allocations, MaxRSS is blank on allocation rows,
-# and TotalCPU for short jobs is MM:SS.mmm
-from datetime import datetime, timedelta
+"""Made-up sacct. Like the real one, it reports no use with --allocations."""
 import random
+import sys
+from datetime import datetime, timedelta
+
+NAMES = ['bwa_align', 'fastqc', 'star_quant', 'gatk_hc', 'vep_annotate', 'multiqc', 'samtools_sort', 'deseq2']
+PARTITIONS = ['express', 'short', 'medium', 'largemem', 'amperenodes']
+STATES = ['COMPLETED'] * 6 + ['FAILED', 'COMPLETED', 'CANCELLED by 10234', 'OUT_OF_MEMORY',
+                              'COMPLETED', 'COMPLETED', 'COMPLETED', 'TIMEOUT', 'COMPLETED']
+
+
+def clock(seconds, short=False):
+    days, rest = divmod(int(seconds), 86400)
+    hours, minutes, secs = rest // 3600, rest % 3600 // 60, rest % 60
+    if short and seconds < 3600:
+        return f'{minutes:02}:{seconds % 60:06.3f}'
+    return (f'{days}-' if days else '') + f'{hours:02}:{minutes:02}:{secs:02}'
+
+
+fields = next(a for a in sys.argv if a.startswith('--format=')).split('=', 1)[1].split(',')
+allocations = '--allocations' in sys.argv
 random.seed(7)
-names=['bwa_align','fastqc','star_quant','gatk_hc','vep_annotate','multiqc','samtools_sort','deseq2']
-parts=['express','short','medium','largemem','amperenodes']
-states=['COMPLETED']*6+['FAILED','TIMEOUT','CANCELLED by 10234','OUT_OF_MEMORY']
-now=datetime.now().replace(minute=0,second=0,microsecond=0)-timedelta(hours=3)
+now = datetime.now().replace(minute=0, second=0, microsecond=0) - timedelta(hours=3)
 for i in range(47):
-    st=now-timedelta(hours=i*31+random.randint(0,9)); el=random.choice([95,780,4300,15400,39000,95000])
-    c=random.choice([1,4,8,16,32]); eff=random.choice([.07,.22,.55,.9,.97]); cpu=el*c*eff
-    f=lambda s:(f"{int(s)//86400}-" if s>=86400 else "")+f"{int(s)%86400//3600:02}:{int(s)%3600//60:02}:{int(s)%60:02}"
-    tc=f(cpu) if cpu>=3600 else f"{int(cpu)//60:02}:{cpu%60:06.3f}"
-    print('|'.join([str(4120900-i*13),names[i%8]+f'_{i}',states[i%10],random.choice(parts),st.isoformat(),(st+timedelta(seconds=el)).isoformat(),f(el),tc,str(c),'',str(c),f(el*c)]))
+    start = now - timedelta(hours=i * 31 + random.randint(0, 9))
+    elapsed = random.choice([95, 780, 4300, 15400, 39000, 95000])
+    cpus = random.choice([1, 4, 8, 16, 32])
+    memory = cpus * random.choice([4096, 8192])
+    used = elapsed * cpus * random.choice([.12, .35, .6, .85, .95])
+    peak = memory * random.choice([.08, .2, .3, .45, .7])
+    job = {
+        'JobID': str(4120900 - i * 13), 'JobName': f'{NAMES[i % 8]}_{i}', 'State': STATES[i % len(STATES)],
+        'Partition': random.choice(PARTITIONS), 'Start': start.isoformat(),
+        'End': (start + timedelta(seconds=elapsed)).isoformat(),
+        'Elapsed': clock(elapsed), 'ElapsedRaw': str(elapsed), 'CPUTime': clock(elapsed * cpus),
+        'CPUTimeRAW': str(elapsed * cpus), 'TotalCPU': '00:00:00' if allocations else clock(used, short=True),
+        'ReqCPUS': str(cpus), 'AllocCPUS': str(cpus), 'ReqMem': f'{memory}M', 'MaxRSS': '', 'NNodes': '1',
+    }
+    rows = [job]
+    if not allocations:
+        rows.append({**job, 'JobID': job['JobID'] + '.batch', 'ReqMem': '', 'MaxRSS': f'{peak:.2f}M'})
+    for row in rows:
+        print('|'.join(row[field] for field in fields))

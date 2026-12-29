@@ -1,16 +1,45 @@
-#!/bin/bash
-# SIMULATED data for demo use
-cat <<'T'
-PARTITION          AVAIL  TIMELIMIT   NODES(A/I/O/T)  NODELIST
-interactive           up    2:00:00       71/24/4/99  c[0136-0149,0151-0235]
-express*              up    2:00:00      92/60/3/155  c[0001-0155]
-short                 up   12:00:00      92/60/3/155  c[0001-0155]
-medium                up 2-02:00:00     120/32/3/155  c[0001-0155]
-long                  up 6-06:00:00     139/13/3/155  c[0001-0155]
-amd-hdr100            up 6-06:00:00        20/13/0/33  c[0203-0235]
-amperenodes           up   12:00:00        17/3/0/20  c[0236-0255]
-amperenodes-medium    up 2-00:00:00        17/3/0/20  c[0236-0255]
-pascalnodes           up   12:00:00        4/13/1/18  c[0097-0114]
-largemem              up 2-02:00:00         9/4/0/13  c[0156-0168]
-largemem-long       down 6-06:00:00        2/0/3/5  c[0164-0168]
-T
+#!/usr/bin/env python3
+"""Made-up sinfo: every partition reads from the same set of nodes."""
+import random
+import sys
+
+GROUPS = {  # name: (first node, last node, CPUs per node, chance in use)
+    'general': (1, 155, 48, .72), 'highmem': (156, 168, 48, .65),
+    'amd': (203, 235, 128, .55), 'pascal': (236, 253, 28, .3), 'ampere': (254, 273, 128, .85),
+}
+PARTITIONS = [  # name, up, limit, groups
+    ('interactive', 'up', '2:00:00', ['general', 'highmem', 'amd']),
+    ('express*', 'up', '2:00:00', ['general']), ('short', 'up', '12:00:00', ['general']),
+    ('medium', 'up', '2-02:00:00', ['general']), ('long', 'up', '6-06:00:00', ['general']),
+    ('amd-hdr100', 'up', '6-06:00:00', ['amd']),
+    ('amperenodes', 'up', '12:00:00', ['ampere']), ('amperenodes-medium', 'up', '2-00:00:00', ['ampere']),
+    ('pascalnodes', 'up', '12:00:00', ['pascal']),
+    ('largemem', 'up', '2-02:00:00', ['highmem']), ('largemem-long', 'up', '6-06:00:00', ['highmem']),
+]
+
+random.seed(11)
+nodes = {}
+for group, (first, last, cpus, chance) in GROUPS.items():
+    for number in range(first, last + 1):
+        roll = random.random()
+        if roll < .02:
+            used, other = 0, cpus
+        elif roll < .02 + chance:
+            used, other = random.choice([cpus, cpus, cpus * 3 // 4, cpus // 2]), 0
+        else:
+            used, other = 0, 0
+        nodes.setdefault(group, []).append((f'c{number:04}', used, cpus - used - other, other, cpus))
+
+if '--Node' in sys.argv:
+    for _, _, _, groups in PARTITIONS:
+        for group in groups:
+            for name, *counts in nodes[group]:
+                print(f"{name}|{'/'.join(map(str, counts))}")
+else:
+    print('PARTITION AVAIL TIMELIMIT NODES(A/I/O/T) NODELIST')
+    for name, state, limit, groups in PARTITIONS:
+        members = [node for group in groups for node in nodes[group]]
+        used = sum(node[1] > 0 for node in members)
+        other = sum(node[3] > 0 for node in members)
+        ranges = ','.join(f'{GROUPS[g][0]:04}-{GROUPS[g][1]:04}' for g in groups)
+        print(f'{name:<20}{state} {limit} {used}/{len(members) - used - other}/{other}/{len(members)} c[{ranges}]')
