@@ -1,0 +1,7 @@
+#!/bin/bash
+cat <<'T'
+4120981|bwa_align_s14|RUNNING|short|3:12:44|12:00:00|demo
+4120982|gatk_joint_call|RUNNING|medium|1-04:10:02|2-02:00:00|demo
+4120990|star_index|PENDING|largemem|0:00|1-00:00:00|demo
+4120991_[1-22]|vep_by_chrom|PENDING|express|0:00|2:00:00|demo
+T

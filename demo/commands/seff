@@ -1,0 +1,13 @@
+#!/bin/bash
+cat <<T
+Job ID: $1
+Cluster: demo
+State: COMPLETED (exit code 0)
+Nodes: 1
+Cores per node: 16
+CPU Utilized: 04:42:11
+CPU Efficiency: 6.87% of 2-20:26:40 core-walltime
+Job Wall-clock time: 04:16:40
+Memory Utilized: 9.41 GB
+Memory Efficiency: 7.35% of 128.00 GB
+T

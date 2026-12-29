@@ -1,0 +1,16 @@
+#!/bin/bash
+# SIMULATED data for demo use
+cat <<'T'
+PARTITION          AVAIL  TIMELIMIT   NODES(A/I/O/T)  NODELIST
+interactive           up    2:00:00       71/24/4/99  c[0136-0149,0151-0235]
+express*              up    2:00:00      92/60/3/155  c[0001-0155]
+short                 up   12:00:00      92/60/3/155  c[0001-0155]
+medium                up 2-02:00:00     120/32/3/155  c[0001-0155]
+long                  up 6-06:00:00     139/13/3/155  c[0001-0155]
+amd-hdr100            up 6-06:00:00        20/13/0/33  c[0203-0235]
+amperenodes           up   12:00:00        17/3/0/20  c[0236-0255]
+amperenodes-medium    up 2-00:00:00        17/3/0/20  c[0236-0255]
+pascalnodes           up   12:00:00        4/13/1/18  c[0097-0114]
+largemem              up 2-02:00:00         9/4/0/13  c[0156-0168]
+largemem-long       down 6-06:00:00        2/0/3/5  c[0164-0168]
+T

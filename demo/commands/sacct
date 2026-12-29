@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+# SIMULATED. Like real sacct --allocations, MaxRSS is blank on allocation rows,
+# and TotalCPU for short jobs is MM:SS.mmm
+from datetime import datetime, timedelta
+import random
+random.seed(7)
+names=['bwa_align','fastqc','star_quant','gatk_hc','vep_annotate','multiqc','samtools_sort','deseq2']
+parts=['express','short','medium','largemem','amperenodes']
+states=['COMPLETED']*6+['FAILED','TIMEOUT','CANCELLED by 10234','OUT_OF_MEMORY']
+now=datetime.now().replace(minute=0,second=0,microsecond=0)-timedelta(hours=3)
+for i in range(47):
+    st=now-timedelta(hours=i*31+random.randint(0,9)); el=random.choice([95,780,4300,15400,39000,95000])
+    c=random.choice([1,4,8,16,32]); eff=random.choice([.07,.22,.55,.9,.97]); cpu=el*c*eff
+    f=lambda s:(f"{int(s)//86400}-" if s>=86400 else "")+f"{int(s)%86400//3600:02}:{int(s)%3600//60:02}:{int(s)%60:02}"
+    tc=f(cpu) if cpu>=3600 else f"{int(cpu)//60:02}:{cpu%60:06.3f}"
+    print('|'.join([str(4120900-i*13),names[i%8]+f'_{i}',states[i%10],random.choice(parts),st.isoformat(),(st+timedelta(seconds=el)).isoformat(),f(el),tc,str(c),'',str(c),f(el*c)]))
