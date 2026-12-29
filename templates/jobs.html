@@ -447,6 +447,12 @@
 // Table sorting functionality
 let sortDirection = {};
 
+function timeLimitToHours(text) {
+    const match = text.match(/^(?:(\d+)d)?(?:(\d+)h)?$/);
+    if (!match) return Infinity; // e.g. no limit
+    return Number(match[1] || 0) * 24 + Number(match[2] || 0);
+}
+
 function sortTable(columnIndex) {
     const table = document.getElementById('partitionsTable');
     const tbody = table.querySelector('tbody');
@@ -478,10 +484,13 @@ function sortTable(columnIndex) {
             aValue = aMatch ? parseFloat(aMatch[1]) : 0;
             bValue = bMatch ? parseFloat(bMatch[1]) : 0;
         } else if (columnIndex === 4) { // Nodes column - extract total (format: "X / Y")
-            const aMatch = aValue.match(/\/(\d+)/);
-            const bMatch = bValue.match(/\/(\d+)/);
+            const aMatch = aValue.match(/\/\s*(\d+)/);
+            const bMatch = bValue.match(/\/\s*(\d+)/);
             aValue = aMatch ? parseInt(aMatch[1]) : 0;
             bValue = bMatch ? parseInt(bMatch[1]) : 0;
+        } else if (columnIndex === 3) { // Time limit column (format: "6d6h", "12h")
+            aValue = timeLimitToHours(aValue);
+            bValue = timeLimitToHours(bValue);
         } else {
             // String comparison
             aValue = aValue.toLowerCase();
@@ -511,7 +520,8 @@ function sortTable(columnIndex) {
             }
         }
     });
-    
+}
+
     // Job history pagination (kept for potential future AJAX use)
     // Note: Currently using server-side pagination, but keeping this for reference
     const urlParams = new URLSearchParams(window.location.search);
