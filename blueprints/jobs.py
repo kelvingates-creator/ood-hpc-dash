@@ -14,6 +14,7 @@ from blueprints.job_gauges import (
     SACCT_USAGE_FIELDS,
     SINFO_NODE_ARGS,
     cluster_usage,
+    node_counts,
     queue_counts,
     usage_summary,
 )
@@ -671,12 +672,13 @@ def jobs():
     # Calculate summary statistics
     summary = None
     if partitions:
-        summary = {
-            'total_partitions': len(partitions),
-            'total_nodes': sum(p['total'] for p in partitions),
-            'available_nodes': sum(p['idle'] for p in partitions),
-            'allocated_nodes': sum(p['allocated'] for p in partitions),
-        }
+        summary = {'total_partitions': len(partitions)}
+        # Partitions share nodes, so adding up their totals counts some twice.
+        node_output, node_error = _run_slurm_command(SINFO_PATHS, SINFO_NODE_ARGS)
+        if node_error is None:
+            summary.update(node_counts(node_output or ''))
+        else:
+            logger.warning(f"Node counts unavailable: {node_error}")
     
     # Calculate pagination info
     total_pages = (total_history + per_page - 1) // per_page if total_history > 0 else 0

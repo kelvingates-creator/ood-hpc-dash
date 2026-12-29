@@ -8,6 +8,7 @@ import pytest
 
 from blueprints.job_gauges import (
     cluster_usage,
+    node_counts,
     parse_duration,
     parse_memory_mb,
     queue_counts,
@@ -41,6 +42,17 @@ def test_cluster_usage_counts_shared_nodes_once() -> None:
     usage = cluster_usage("c1|30/10/0/40\nc1|30/10/0/40\nc2|0/40/0/40\nc3|0/0/40/40\n")
 
     assert usage == {"percent": 38, "used": 30, "usable": 80, "offline": 40}
+
+
+def test_node_counts_counts_shared_nodes_once() -> None:
+    counts = node_counts("c1|30/10/0/40\nc1|30/10/0/40\nc2|0/40/0/40\nc3|0/0/40/40\n")
+
+    assert counts == {
+        "total_nodes": 3,
+        "available_nodes": 1,
+        "allocated_nodes": 1,
+        "offline_nodes": 1,
+    }
 
 
 def test_queue_counts_flags_waiting_arrays() -> None:
