@@ -21,3 +21,33 @@ body {
   opacity: 0.85;
   filter: brightness(0.95);
 }
+
+/* Tablets and phones: use the full width instead of Bootstrap's fixed steps. */
+@media (max-width: 991.98px) {
+  .container {
+    max-width: 100%;
+  }
+}
+
+/* Phones: keep each table row on one line and let the table scroll sideways. */
+@media (max-width: 575.98px) {
+  .table-responsive > .table:has(.badge) :is(th, td) {
+    white-space: nowrap;
+  }
+}
+
+/* Touch screens: make small buttons and page links easier to tap. */
+@media (pointer: coarse) {
+  .btn-sm,
+  .page-link {
+    min-height: 40px;
+    min-width: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  a.btn-sm {
+    margin-bottom: 0.5rem;
+  }
+}
