@@ -17,6 +17,8 @@ modules_bp = Blueprint('modules', __name__, url_prefix='/modules')
 logger = logging.getLogger(__name__)
 
 CATEGORIES_FILE = Path('config/module_categories.json')
+# AI-drafted text, shown only where the cluster has no description of its own.
+DRAFT_DESCRIPTIONS_FILE = Path('config/module_descriptions_draft.json')
 MODULE_REFRESH_LOCK_FILE = Path('logs/modules_refresh.lock')
 
 SPIDER_CACHE_DEFAULT = Path('/share/apps/sysCacheDir/spiderT.lua')
@@ -347,6 +349,18 @@ def _save_descriptions_cache(cache: dict[str, str]) -> None:
         logger.warning(f"Error saving descriptions to module_categories.json: {e}")
 
 
+def _load_draft_descriptions() -> dict[str, str]:
+    """Load AI-drafted module descriptions, which nobody has checked yet."""
+    try:
+        drafts = json.loads(DRAFT_DESCRIPTIONS_FILE.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        return {}
+    except (OSError, json.JSONDecodeError) as e:
+        logger.warning(f"Error loading draft module descriptions: {e}")
+        return {}
+    return drafts if isinstance(drafts, dict) else {}
+
+
 def _module_base_name(family_name: str, versions: list[str]) -> str:
     """Return the display name shared by all versions in a module family."""
     if not versions:
@@ -365,6 +379,7 @@ def _module_record(
     module_entry: dict[str, object],
     categories_config: dict[str, str] | None,
     descriptions_cache: dict[str, str] | None = None,
+    draft_descriptions: dict[str, str] | None = None,
 ) -> dict[str, object]:
     """Build the module payload used by templates, JSON, and SSE events."""
     raw_versions = module_entry.get('versions', [])
@@ -376,11 +391,16 @@ def _module_record(
         description = ''
     if descriptions_cache and not description:
         description = descriptions_cache.get(family_name, '')
+    is_draft = False
+    if draft_descriptions and not description:
+        description = draft_descriptions.get(family_name, '')
+        is_draft = bool(description)
 
     return {
         'name': base_name,
         'versions': sorted_versions,
         'description': description,
+        'description_is_draft': is_draft,
         'category': _categorize_module(base_name, categories_config),
     }
 
@@ -408,12 +428,14 @@ def _module_records_from_spider_data(
     """Build sorted frontend module records from parsed spider data."""
     categories_config = _load_categories()
     descriptions_cache = _load_descriptions_cache()
+    draft_descriptions = _load_draft_descriptions()
     grouped_modules = [
         _module_record(
             family_name,
             modules_dict[family_name],
             categories_config,
             descriptions_cache,
+            draft_descriptions,
         )
         for family_name in sorted(modules_dict.keys())
     ]
