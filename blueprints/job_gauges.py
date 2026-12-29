@@ -49,8 +49,8 @@ def _percent(part: float, whole: float) -> int | None:
     return round(part / whole * 100) if whole > 0 else None
 
 
-def cluster_usage(sinfo_output: str) -> dict[str, Any]:
-    """Share of the usable CPUs that are in use, counting each node once."""
+def _cpus_by_node(sinfo_output: str) -> dict[str, tuple[int, int, int]]:
+    """Map each node to its allocated, idle and other CPU counts."""
     nodes: dict[str, tuple[int, int, int]] = {}
     for line in sinfo_output.splitlines():
         name, _, counts = line.strip().partition('|')
@@ -59,7 +59,28 @@ def cluster_usage(sinfo_output: str) -> dict[str, Any]:
         except ValueError:
             continue
         nodes[name] = (allocated, idle, other)
+    return nodes
 
+
+def node_counts(sinfo_output: str) -> dict[str, int]:
+    """Count nodes by status, counting each node once.
+
+    A node with any CPU in use counts as allocated.
+    """
+    nodes = _cpus_by_node(sinfo_output).values()
+    allocated = sum(used > 0 for used, _, _ in nodes)
+    offline = sum(used == 0 and other > 0 for used, _, other in nodes)
+    return {
+        'total_nodes': len(nodes),
+        'available_nodes': len(nodes) - allocated - offline,
+        'allocated_nodes': allocated,
+        'offline_nodes': offline,
+    }
+
+
+def cluster_usage(sinfo_output: str) -> dict[str, Any]:
+    """Share of the usable CPUs that are in use, counting each node once."""
+    nodes = _cpus_by_node(sinfo_output)
     allocated = sum(node[0] for node in nodes.values())
     usable = allocated + sum(node[1] for node in nodes.values())
     return {
