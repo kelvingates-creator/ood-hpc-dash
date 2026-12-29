@@ -10,6 +10,13 @@ from typing import Any
 
 from flask import Blueprint, jsonify, render_template, request
 
+from blueprints.job_gauges import (
+    SACCT_USAGE_FIELDS,
+    SINFO_NODE_ARGS,
+    cluster_usage,
+    queue_counts,
+    usage_summary,
+)
 from utils import find_binary
 
 jobs_bp = Blueprint('jobs', __name__, url_prefix='/jobs')
@@ -740,6 +747,46 @@ def jobs_status():
         'pending': pending,
         'partitions': partition_util,
     })
+
+
+@jobs_bp.route('/gauges')
+def job_gauges():
+    """Return the numbers behind the Jobs page gauges.
+
+    Each source fails on its own, so one unavailable command leaves the other
+    gauges working. A null value means that source is not available.
+    """
+    username = os.environ.get('USER', '')
+    data: dict[str, Any] = {'cluster': None, 'queue': None, 'usage': None}
+
+    output, error = _run_slurm_command(SINFO_PATHS, SINFO_NODE_ARGS)
+    if error is None:
+        data['cluster'] = cluster_usage(output or '')
+    else:
+        logger.warning(f"Cluster gauge unavailable: {error}")
+
+    if username:
+        output, error = _call_squeue(user=username)
+        if error is None:
+            data['queue'] = queue_counts(_parse_squeue_output(output or ''))
+        else:
+            logger.warning(f"Queue gauge unavailable: {error}")
+
+        start_date = (datetime.now() - timedelta(days=90)).strftime('%Y-%m-%d')
+        output, error = _run_slurm_command(SACCT_PATHS, [
+            f"--format={','.join(SACCT_USAGE_FIELDS)}",
+            '--parsable2',
+            '--noheader',
+            '--units=M',
+            '-u', username,
+            '--starttime', start_date,
+        ])
+        if error is None:
+            data['usage'] = usage_summary(output or '')
+        else:
+            logger.warning(f"Usage gauges unavailable: {error}")
+
+    return jsonify(data)
 
 
 @jobs_bp.route('/history')

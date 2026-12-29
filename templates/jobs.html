@@ -19,6 +19,9 @@
     </div>
 </div>
 
+<link rel="stylesheet" href="{{ url_for('static', filename='job_gauges.css') }}">
+{% include '_job_gauges.html' %}
+
 {# User's Running/Queued Jobs #}
 {% if username %}
 <div class="row mb-4">
@@ -255,7 +258,7 @@
             </div>
         </div>
         {% endif %}
-        {% if summary.running_jobs is not none %}
+        {% if summary.running_jobs is defined %}
         <div class="col-md-2 col-6 mb-2">
             <div class="card shadow-sm border-0">
                 <div class="card-body text-center py-2">

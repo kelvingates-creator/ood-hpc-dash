@@ -1,0 +1,38 @@
+{% macro gauge(name, label) %}
+<div class="gauge gauge-empty" data-gauge="{{ name }}" data-label="{{ label }}" role="img" aria-label="{{ label }}: loading">
+    <svg viewBox="0 0 120 68" aria-hidden="true">
+        <path class="gauge-track" d="M10 60 A50 50 0 0 1 110 60" pathLength="100"/>
+        <path class="gauge-fill" d="M10 60 A50 50 0 0 1 110 60" pathLength="100"/>
+    </svg>
+    <span class="gauge-value">…</span>
+</div>
+{% endmacro %}
+<div class="job-gauges mb-4" id="jobGauges" data-url="{{ url_for('jobs.job_gauges') }}" aria-busy="true">
+    <section class="gauge-card">
+        <h4>Cluster busy</h4>
+        {{ gauge('cluster', 'Cluster busy') }}
+        <p data-text="cluster">Loading</p>
+    </section>
+    <section class="gauge-card">
+        <h4>My jobs</h4>
+        <div class="gauge-counts">
+            <div><strong data-text="running">…</strong><span>Running</span></div>
+            <div><strong data-text="waiting">…</strong><span>Waiting</span></div>
+        </div>
+        <p data-text="queue">Loading</p>
+    </section>
+    <section class="gauge-card">
+        <h4>Job efficiency <small>90 days</small></h4>
+        <div class="gauge-pair">
+            <div>{{ gauge('cpu', 'Processor time used') }}<span>Processor</span></div>
+            <div>{{ gauge('memory', 'Memory used') }}<span>Memory</span></div>
+        </div>
+        <p data-text="efficiency">Loading</p>
+    </section>
+    <section class="gauge-card">
+        <h4>Success rate <small>90 days</small></h4>
+        {{ gauge('success', 'Success rate') }}
+        <p data-text="success">Loading</p>
+    </section>
+</div>
+<script src="{{ url_for('static', filename='job_gauges.js') }}" defer></script>
