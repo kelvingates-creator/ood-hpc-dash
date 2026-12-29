@@ -6,6 +6,14 @@ body {
   --theme-text-color: #212529;
 }
 
+/* The page you are on, marked in the menu. */
+.navbar .nav-link.active {
+  font-weight: 600;
+  background-color: rgba(255, 255, 255, 0.55);
+  border-radius: 0.375rem;
+  box-shadow: inset 0 -3px 0 var(--theme-text-color);
+}
+
 .btn-primary {
   background-color: var(--theme-bg-color) !important;
   border-color: var(--theme-bg-color) !important;
