@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='modules.css') }}">
 <div class="row mb-4">
     <div class="col">
         <br/>
         <h3>Modules</h3>
         <p class="text-muted">View available modules from cache-backed Lmod spider output.</p>
+        <p class="text-muted small mb-0">Descriptions marked <span class="draft-tag">AI draft</span> were written by AI and have not been checked yet.</p>
     </div>
 </div>
 
@@ -15,9 +17,9 @@
         <input 
             type="text" 
             id="moduleSearch" 
-            placeholder="Search modules..." 
+            placeholder="Search by name or purpose..." 
             class="form-control"
-            aria-label="Search modules by name or version"
+            aria-label="Search modules by name, version or description"
         >
     </div>
     <div class="col-md-4">
@@ -83,11 +85,11 @@
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-hover table-sm mb-0">
+                        <table class="table table-hover table-sm mb-0 modules-table">
                             <thead style="background-color: var(--theme-bg-color);">
                                 <tr>
                                     <th scope="col">Module</th>
-                                    <th scope="col" class="d-none">Description</th>
+                                    <th scope="col">Description</th>
                                     <th scope="col">Versions</th>
                                 </tr>
                             </thead>
@@ -96,9 +98,10 @@
                                 {% for module in modules %}
                                 <tr class="module-row" data-category="{{ module.category }}">
                                     <td><code>{{ module.name }}</code></td>
-                                    <td class="d-none">
+                                    <td>
                                         {% if module.description %}
-                                            <small class="text-muted">{{ module.description }}</small>
+                                            <span class="module-description">{{ module.description }}</span>
+                                            {% if module.description_is_draft %}<span class="draft-tag">AI draft</span>{% endif %}
                                         {% else %}
                                             <span class="text-muted">-</span>
                                         {% endif %}
@@ -196,9 +199,9 @@
                 nameCell.innerHTML = '<code>' + escapeHtml(module.name) + '</code>';
                 
                 const descCell = document.createElement('td');
-                descCell.classList.add('d-none');
                 if (module.description) {
-                    descCell.innerHTML = '<small class="text-muted">' + escapeHtml(module.description) + '</small>';
+                    descCell.innerHTML = '<span class="module-description">' + escapeHtml(module.description) + '</span>' +
+                        (module.description_is_draft ? ' <span class="draft-tag">AI draft</span>' : '');
                 } else {
                     descCell.innerHTML = '<span class="text-muted">-</span>';
                 }
@@ -234,6 +237,7 @@
             // Create regex based on search term length and content
             let nameRegex = null;
             let versionRegex = null;
+            let descRegex = null;
             if (searchTerm) {
                 const escaped = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
                 const hasNumbers = /\d/.test(searchTerm);
@@ -241,6 +245,11 @@
                 // Versions: search if contains numbers (any length) OR if 3+ characters
                 if (hasNumbers || searchTerm.length >= 3) {
                     versionRegex = new RegExp(escaped, 'i');
+                }
+                
+                // Descriptions: 3+ characters, from the start of any word
+                if (searchTerm.length >= 3) {
+                    descRegex = new RegExp('(^|\\W)' + escaped, 'i');
                 }
                 
                 if (searchTerm.length <= 2) {
@@ -269,7 +278,7 @@
                 let searchMatch = true;
                 if (nameRegex || versionRegex) {
                     const nameCell = row.querySelector('td:nth-child(1)');
-                    const descCell = row.querySelector('td:nth-child(2)');
+                    const descCell = row.querySelector('.module-description');
                     const versionsCell = row.querySelector('td:nth-child(3)');
                     
                     let nameMatch = false;
@@ -283,9 +292,9 @@
                     }
                     
                     // Check description
-                    if (nameRegex && descCell) {
+                    if (descRegex && descCell) {
                         const descText = descCell.textContent.trim().toLowerCase();
-                        descMatch = nameRegex.test(descText);
+                        descMatch = descRegex.test(descText);
                     }
                     
                     // Check versions (if search contains numbers or is 3+ characters)
@@ -549,6 +558,9 @@
 
                             if (data.type === 'progress') {
                                 updateProgress(data, buttonText);
+                                // Progress arrives every 50 modules; redrawing then,
+                                // not for each module, keeps a refresh fast.
+                                displayModules(allModules);
                             } else if (data.type === 'module') {
                                 if (isInitialLoad && allModules.length === 0) {
                                     document.getElementById('loadingCard').classList.add('d-none');
@@ -556,7 +568,6 @@
                                 }
                                 collectedModules.push(data.module);
                                 allModules.push(data.module);
-                                displayModules(allModules);
                                 if (countEl) {
                                     countEl.textContent = allModules.length;
                                 }

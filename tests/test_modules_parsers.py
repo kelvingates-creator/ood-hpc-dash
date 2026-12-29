@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from blueprints.modules import (
     _categorize_module,
+    _module_record,
     _natural_sort_key,
     _parse_spider_cache,
 )
@@ -81,3 +83,25 @@ def test_parse_spider_cache_returns_none_for_missing_file(
 ) -> None:
     result = _parse_spider_cache(tmp_path / "nonexistent.lua")
     assert result is None
+
+
+def test_module_record_uses_draft_only_without_real_description() -> None:
+    drafts = {"BWA": "Drafted text"}
+    entry = {"versions": ["BWA/0.7.17"], "description": ""}
+
+    drafted = _module_record("BWA", entry, None, {}, drafts)
+    assert drafted["description"] == "Drafted text"
+    assert drafted["description_is_draft"] is True
+
+    official = _module_record("BWA", {**entry, "description": "Official"}, None, {}, drafts)
+    assert official["description"] == "Official"
+    assert official["description_is_draft"] is False
+
+
+def test_draft_descriptions_match_known_modules() -> None:
+    drafts = json.loads(Path("config/module_descriptions_draft.json").read_text("utf-8"))
+    config = json.loads(Path("config/module_categories.json").read_text("utf-8"))
+    known = (set(config) - {"descriptions"}) | set(config["descriptions"])
+
+    assert set(drafts) <= known
+    assert all(text.strip() for text in drafts.values())

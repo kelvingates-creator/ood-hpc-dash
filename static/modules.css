@@ -1,0 +1,32 @@
+.modules-table td:first-child {
+  min-width: 9rem;
+}
+
+.draft-tag {
+  display: inline-block;
+  padding: 0 0.35rem;
+  font-size: 0.75rem;
+  color: #595f64;
+  white-space: nowrap;
+  border: 1px solid #ced4da;
+  border-radius: 0.25rem;
+}
+
+/* Narrow screens: stack each module's name, description and versions. */
+@media (max-width: 767.98px) {
+  .modules-table thead {
+    display: none;
+  }
+
+  .modules-table tr {
+    display: block;
+    padding: 0.5rem;
+    border-bottom: 1px solid #dee2e6;
+  }
+
+  .modules-table td {
+    display: block;
+    padding: 0.125rem 0;
+    border: 0;
+  }
+}
