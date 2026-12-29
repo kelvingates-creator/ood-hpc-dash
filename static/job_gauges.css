@@ -1,0 +1,120 @@
+.job-gauges {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 1rem;
+}
+
+.gauge-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1rem;
+  text-align: center;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.125rem 0.25rem rgb(0 0 0 / 7.5%);
+}
+
+.gauge-card h4 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.gauge-card h4 small {
+  margin-left: 0.25rem;
+  font-weight: 400;
+}
+
+.gauge-card h4 small,
+.gauge-card p,
+.gauge-card span:not(.gauge-value) {
+  font-size: 0.875rem;
+  color: #595f64;
+}
+
+.gauge-card p {
+  margin: auto 0 0;
+  padding-top: 0.5rem;
+}
+
+.gauge {
+  position: relative;
+  width: 100%;
+  max-width: 170px;
+}
+
+.gauge svg {
+  display: block;
+  width: 100%;
+}
+
+.gauge path {
+  fill: none;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+
+.gauge-track {
+  stroke: #cce3fd;
+}
+
+.gauge-fill {
+  stroke: #2370cd;
+  stroke-dasharray: 0 100;
+  transition: stroke-dasharray 0.8s ease-out;
+}
+
+/* A round cap would still draw a dot at zero. */
+.gauge-empty .gauge-fill {
+  visibility: hidden;
+}
+
+.gauge-value {
+  position: absolute;
+  inset: auto 0 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.gauge-pair,
+.gauge-counts {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.gauge-pair > div {
+  flex: 0 1 110px;
+}
+
+.gauge-pair .gauge-value {
+  font-size: 1.25rem;
+}
+
+.gauge-counts {
+  gap: 2rem;
+  margin: auto 0;
+}
+
+.gauge-counts strong {
+  display: block;
+  font-size: 2.75rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+@media (min-width: 576px) and (max-width: 1199.98px) {
+  .job-gauges {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gauge-fill {
+    transition: none;
+  }
+}
